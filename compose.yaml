@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: stockcontrol
+      POSTGRES_USER: stockcontrol
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run Start.command first}
+    volumes:
+      - stock-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stockcontrol -d stockcontrol"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  server:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      JDBC_URL: jdbc:postgresql://db:5432/stockcontrol
+      DB_USER: stockcontrol
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      INVITATION_CODE: ${INVITATION_CODE}
+      SEED_DEMO: "true"
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  stock-data:

@@ -1,0 +1,13 @@
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /app
+COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
+COPY gradle ./gradle
+COPY server ./server
+RUN chmod +x gradlew && ./gradlew --no-daemon -PserverOnly=true :server:installDist
+FROM eclipse-temurin:21-jre
+RUN groupadd --system stock && useradd --system --gid stock stock
+WORKDIR /app
+COPY --from=build /app/server/build/install/server/ ./
+USER stock
+EXPOSE 8080
+ENTRYPOINT ["/app/bin/server"]
